@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GharWapas – Multilingual Voice-First Post-Hospital Recovery Companion</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">🏠</div>
+        <div>
+          <h1 id="uiAppTitle">GharWapas</h1>
+          <p id="uiSubtitle">Voice-First Recovery Companion</p>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="lang-pills" role="group" aria-label="Language Selector">
+          <button class="lang-btn" data-lang="kn">ಕನ್ನಡ</button>
+          <button class="lang-btn" data-lang="hi">हिन्दी</button>
+          <button class="lang-btn" data-lang="en">English</button>
+        </div>
+        <select id="patientSelect" class="patient-select" aria-label="Select Patient Profile"></select>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" aria-label="Main Views">
+      <button class="nav-tab active" data-view="patient">🎙️ Patient Voice &amp; Dashboard</button>
+      <button class="nav-tab" data-view="onboarding">📋 Onboarding &amp; Discharge Plan</button>
+      <button class="nav-tab" data-view="caregiver">👨‍👩‍👧 Caregiver Mode</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- Status & Verification Strip -->
+    <section class="status-strip" aria-live="polite">
+      <div>
+        <span id="verifiedBadge" class="badge badge-verified">✓ Verified Care Plan</span>
+        <span id="verifiedMeta" style="margin-left:8px; color: var(--text-muted);"></span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <span id="demoBadge" class="badge badge-info">Demo Sample Data</span>
+        <span id="syncBadge" class="badge badge-verified">● Online Synced</span>
+        <button id="toggleOfflineBtn" class="sim-btn" title="Simulate weak/offline internet">Simulate Offline</button>
+      </div>
+    </section>
+
+    <!-- Offline Banner -->
+    <section id="offlineBanner" class="alert-card hidden" role="status">
+      <strong>📡 Offline Resilience Active:</strong>
+      <span id="offlineBannerText">Using last synchronized verified care plan from device storage.</span>
+    </section>
+
+    <!-- Urgent Red-Flag Emergency Banner -->
+    <section id="emergencyBanner" class="emergency-banner hidden" role="alert">
+      <h2 id="emergencyTitle">⚠️ Urgent Medical Care Needed</h2>
+      <p id="emergencyMessage"></p>
+      <p id="emergencySub" style="font-size:0.95rem; opacity:0.95;"></p>
+      <div class="emergency-actions">
+        <a href="tel:108" class="btn btn-white">📞 Call 108 Ambulance</a>
+        <button id="emergencyAlertCaregiverBtn" class="btn btn-warning">👨‍👩‍👧 Alert Caregiver Now</button>
+        <button id="resetEmergencyBtn" class="btn btn-secondary">Resume Safe View</button>
+      </div>
+    </section>
+
+    <!-- VIEW 1: PATIENT VOICE & DASHBOARD -->
+    <section id="view-patient" class="dashboard-grid">
+      <!-- Left Column: Voice-First Assistant -->
+      <div class="card">
+        <div class="card-title">
+          <span>🎙️ AI Recovery Voice Assistant</span>
+          <span id="stepStageBadge" class="badge badge-info">Step 1 · Greeting</span>
+        </div>
+
+        <div class="voice-hero">
+          <button id="micBtn" class="mic-button" aria-label="Tap to Speak">🎙️</button>
+          <div id="micLabel" class="mic-label">Tap to Speak</div>
+          <div class="audio-meter" aria-hidden="true">
+            <div id="audioMeterFill" class="audio-meter-fill"></div>
+          </div>
+          <div class="voice-toolbar">
+            <button id="repeatAudioBtn" class="btn btn-secondary">🔊 <span id="uiRepeatLast">Repeat Audio</span></button>
+            <button id="paceToggleBtn" class="btn btn-secondary">🐢 Pace: Slow (0.88x)</button>
+            <button id="restartFlowBtn" class="btn btn-secondary">🔄 Start Check-In</button>
+          </div>
+        </div>
+
+        <div id="chatFeed" class="chat-feed" aria-live="polite"></div>
+
+        <div id="quickPhrases" class="quick-phrases"></div>
+
+        <form id="textFallbackForm" class="text-fallback">
+          <input id="textFallbackInput" type="text" placeholder="Type if speaking is hard..." aria-label="Type message instead of speaking" />
+          <button type="submit" id="textSendBtn" class="btn btn-primary">Send</button>
+        </form>
+
+        <!-- Voice & Failure Simulator Drawer for Testing & Demo -->
+        <details class="sim-drawer">
+          <summary>🧪 Voice Flow &amp; Real-World Failure Simulator (Click to Test Any Scenario)</summary>
+          <p style="font-size:0.88rem; color:var(--text-muted); margin:8px 0;">
+            Test the exact 9-step voice conversation, code-switching, teach-back comprehension check, and real-world voice failures even without a microphone.
+          </p>
+          <div class="sim-grid">
+            <button class="sim-btn" data-sim="ask_meds">1. Ask Today's Meds (EN)</button>
+            <button class="sim-btn" data-sim="kanglish">2. Code-Switch (KN+EN)</button>
+            <button class="sim-btn" data-sim="hinglish">3. Code-Switch (HI+EN)</button>
+            <button class="sim-btn" data-sim="say_no_repeat">4. Skip Repeat → Teach-Back</button>
+            <button class="sim-btn" data-sim="tb_bare_yes">5. Teach-Back: Bare "Yes" (Rejected)</button>
+            <button class="sim-btn" data-sim="tb_wrong">6. Teach-Back: Wrong ("Before breakfast")</button>
+            <button class="sim-btn" data-sim="tb_correct">7. Teach-Back: Correct ("After breakfast")</button>
+            <button class="sim-btn" data-sim="checkin_ok">8. Check-In: No Discomfort</button>
+            <button class="sim-btn" data-sim="noise">⚠️ Fail: Background Noise</button>
+            <button class="sim-btn" data-sim="silence">⚠️ Fail: Silence Timeout</button>
+            <button class="sim-btn" data-sim="misheard">⚠️ Fail: Misheard "Metformine"</button>
+            <button class="sim-btn" data-sim="safety_dose">🛡️ Safety: Ask Double Dose</button>
+            <button class="sim-btn" data-sim="red_flag" style="border-color:#dc2626; color:#b91c1c;">🚨 Emergency: Chest Pain</button>
+            <button class="sim-btn" data-sim="trigger_reminder">🔔 Trigger Medicine Reminder</button>
+          </div>
+        </details>
+      </div>
+
+      <!-- Right Column: Personalised Recovery Dashboard -->
+      <div class="stack">
+        <!-- Today's Medicine Schedule -->
+        <div class="card">
+          <div class="card-title">
+            <span id="uiTodaysMeds">💊 Today's Medicines</span>
+            <span id="medProgressBadge" class="badge badge-neutral">0 / 0 taken</span>
+          </div>
+          <div id="medScheduleList" class="med-list"></div>
+        </div>
+
+        <!-- Upcoming Appointments -->
+        <div class="card">
+          <div class="card-title">
+            <span id="uiAppointments">🏥 Upcoming Hospital Visits</span>
+          </div>
+          <div id="appointmentsList" class="stack"></div>
+        </div>
+
+        <!-- Precautions & Diet -->
+        <div class="card">
+          <div class="card-title">
+            <span id="uiPrecautions">🥗 Recovery Precautions &amp; Diet</span>
+          </div>
+          <div id="dietPrecautionsBox"></div>
+        </div>
+
+        <!-- Daily Recovery Check-In & Caregiver Connection -->
+        <div class="card">
+          <div class="card-title">
+            <span id="uiCaregiverStatus">👨‍👩‍👧 Caregiver &amp; Daily Check-In</span>
+            <span id="caregiverConnBadge" class="badge badge-verified">Connected</span>
+          </div>
+          <div id="caregiverCardBody"></div>
+          <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;" />
+          <h3 id="uiCheckinTitle" style="margin:0 0 8px; font-size:1.05rem;">Recent Daily Check-Ins</h3>
+          <div id="recentCheckinsList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: PATIENT ONBOARDING & DISCHARGE EXTRACTOR -->
+    <section id="view-onboarding" class="hidden stack">
+      <div class="card">
+        <div class="card-title">
+          <span>📋 Register Patient &amp; Upload Hospital Discharge Summary</span>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="obName">Patient Full Name *</label>
+            <input id="obName" type="text" placeholder="e.g., Lakshmi Narayana" />
+          </div>
+          <div class="field">
+            <label for="obAge">Age</label>
+            <input id="obAge" type="number" value="66" />
+          </div>
+          <div class="field">
+            <label for="obLang">Preferred Language</label>
+            <select id="obLang">
+              <option value="kn">ಕನ್ನಡ (Kannada)</option>
+              <option value="hi">हिन्दी (Hindi)</option>
+              <option value="en">English (India)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="obDischargeDate">Discharge Date</label>
+            <input id="obDischargeDate" type="date" />
+          </div>
+          <div class="field">
+            <label for="obHospital">Hospital &amp; Treating Doctor</label>
+            <input id="obHospital" type="text" placeholder="e.g., Jayadeva Hospital, Dr. Rao" />
+          </div>
+          <div class="field">
+            <label for="obProcedure">Recovery / Surgery Reason</label>
+            <input id="obProcedure" type="text" placeholder="e.g., Post-Cataract / Cardiac / Knee Surgery" />
+          </div>
+          <div class="field">
+            <label for="obCaregiverName">Family Caregiver Name *</label>
+            <input id="obCaregiverName" type="text" placeholder="e.g., Vinay (Son)" />
+          </div>
+          <div class="field">
+            <label for="obCaregiverPhone">Caregiver Contact Number *</label>
+            <input id="obCaregiverPhone" type="tel" placeholder="+91 98XXXXXXXX" />
+          </div>
+          <div class="field">
+            <label for="obCaregiverPin">Caregiver Access PIN (4 digits)</label>
+            <input id="obCaregiverPin" type="text" maxlength="6" value="1234" />
+          </div>
+          <div class="field" style="justify-content:center;">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+              <input id="obConsent" type="checkbox" checked style="width:22px; height:22px;" />
+              Patient gives consent for caregiver alerts &amp; dashboard access
+            </label>
+          </div>
+        </div>
+
+        <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
+
+        <div class="field">
+          <label for="obDischargeText">Hospital Discharge Summary Text (or upload .txt file / load sample)</label>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <input id="obFileUpload" type="file" accept=".txt,.csv,.md" />
+            <button type="button" id="loadSampleCleanBtn" class="sim-btn">Load Sample Clean Summary</button>
+            <button type="button" id="loadSampleAmbiguousBtn" class="sim-btn">Load Sample with Missing/Conflicting Info</button>
+          </div>
+          <textarea id="obDischargeText" rows="7" placeholder="Paste hospital discharge medications, follow-up date, diet, and precautions..."></textarea>
+        </div>
+
+        <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" id="extractPlanBtn" class="btn btn-primary">🔍 Extract &amp; Check for Errors</button>
+        </div>
+      </div>
+
+      <!-- Extraction Review & Manual Correction -->
+      <div id="extractionReviewCard" class="card hidden">
+        <div class="card-title">
+          <span>✅ Review &amp; Correct Extracted Care Plan Before Saving</span>
+          <span id="extractFlagsBadge" class="badge badge-warn">Review Needed</span>
+        </div>
+        <div id="extractFlagsBox"></div>
+        <h3>Extracted Medications (Edit any field directly)</h3>
+        <div id="extractMedsEditor"></div>
+        <button type="button" id="addManualMedBtn" class="btn btn-secondary" style="margin-bottom:14px;">+ Add Medication Manually</button>
+
+        <h3>Extracted Appointments, Diet &amp; Precautions</h3>
+        <div id="extractExtraEditor" class="stack"></div>
+
+        <div style="margin-top:18px; display:flex; gap:12px; flex-wrap:wrap;">
+          <button type="button" id="saveVerifiedPlanBtn" class="btn btn-success">🔒 Confirm &amp; Save as Verified Care Plan</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: CAREGIVER MODE -->
+    <section id="view-caregiver" class="hidden stack">
+      <!-- Auth Gate -->
+      <div id="caregiverLockCard" class="card" style="max-width:520px; margin:0 auto;">
+        <div class="card-title"><span>🔒 Caregiver Mode Access</span></div>
+        <p style="color:var(--text-muted);">
+          Patient privacy is protected. Authorised family caregivers must verify their PIN and have active patient consent.
+          <strong>Demo PIN: 1234</strong>
+        </p>
+        <div class="field">
+          <label for="cgPinInput">Enter Caregiver PIN</label>
+          <input id="cgPinInput" type="password" placeholder="4-digit PIN (1234)" />
+        </div>
+        <div id="cgAuthError" class="alert-card critical hidden" style="margin-top:10px;"></div>
+        <div style="margin-top:14px;">
+          <button id="cgUnlockBtn" class="btn btn-primary">Unlock Caregiver Dashboard</button>
+        </div>
+      </div>
+
+      <!-- Unlocked Caregiver Dashboard -->
+      <div id="caregiverDashboard" class="hidden stack">
+        <div class="card">
+          <div class="card-title">
+            <span>👨‍👩‍👧 Caregiver Oversight: <span id="cgPatientName"></span></span>
+            <button id="cgLockBtn" class="btn btn-secondary">Lock Caregiver Mode</button>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between;">
+            <div>
+              <p style="margin:0;"><strong>Caregiver:</strong> <span id="cgMetaInfo"></span></p>
+              <p style="margin:4px 0 0; color:var(--text-muted);"><strong>Privacy Consent:</strong> <span id="cgConsentStatus"></span></p>
+            </div>
+            <button id="toggleConsentBtn" class="btn btn-secondary">Toggle Patient Consent</button>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="card">
+            <div class="card-title"><span>🚨 Alerts &amp; Assistance Requests</span></div>
+            <div id="cgAlertsList"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><span>🧠 Teach-Back Comprehension &amp; Med Status</span></div>
+            <div id="cgMedMatrix"></div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="card">
+            <div class="card-title"><span>📅 Manage Hospital Appointments</span></div>
+            <div id="cgAppointmentsList" class="stack" style="margin-bottom:14px;"></div>
+            <form id="cgAddApptForm" class="stack">
+              <h4 style="margin:0;">Add Follow-Up Appointment</h4>
+              <input id="cgApptTitle" type="text" placeholder="Appointment Title (e.g., Wound Check)" required style="padding:10px; border:2px solid var(--border); border-radius:10px;" />
+              <div class="form-grid">
+                <input id="cgApptDate" type="text" placeholder="Date (e.g., 10 Dec 2026)" required style="padding:10px; border:2px solid var(--border); border-radius:10px;" />
+                <input id="cgApptTime" type="text" placeholder="Time (e.g., 10:30 AM)" required style="padding:10px; border:2px solid var(--border); border-radius:10px;" />
+              </div>
+              <input id="cgApptNotes" type="text" placeholder="Preparation notes (e.g., Bring sugar report)" style="padding:10px; border:2px solid var(--border); border-radius:10px;" />
+              <button type="submit" class="btn btn-primary">+ Save Appointment</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><span>📝 Patient Daily Recovery Check-Ins</span></div>
+            <div id="cgCheckinsList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Medicine Reminder Toast -->
+  <div id="reminderToast" class="reminder-toast hidden" role="alert">
+    <h3 style="margin:0 0 6px;">⏰ Medicine Reminder</h3>
+    <p id="reminderToastText" style="margin:0 0 12px;"></p>
+    <div style="display:flex; gap:8px;">
+      <button id="reminderTakenBtn" class="btn btn-success" style="flex:1;">✓ Mark Taken</button>
+      <button id="reminderDismissBtn" class="btn btn-secondary">Snooze</button>
+    </div>
+  </div>
+
+  <script src="/static/js/i18n.js"></script>
+  <script src="/static/js/nlu-engine.js"></script>
+  <script src="/static/js/teachback-engine.js"></script>
+  <script src="/static/js/dialogue-manager.js"></script>
+  <script src="/static/js/voice-engine.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
